@@ -429,6 +429,7 @@ lsrGetNodeName() {
 
 lsrGetCurrNodeHostname() (
     # use subshell method to source the TMT_TOPOLOGY_BASH file and return the guest name
+    # shellcheck disable=SC1090
     source "$TMT_TOPOLOGY_BASH"
     echo "${TMT_GUEST[name]}"
 )
@@ -506,7 +507,7 @@ all:
 }
 
 lsrPrepareNodesInventories() {
-    local inventory managed_nodes ip_addr
+    local inventory managed_nodes ip_addr control_node_key
     # TMT_TOPOLOGY_ variables are not available in tmt try.
     # Reading topology from guests.yml for compatibility with tmt try
     managed_nodes=$(lsrGetManagedNodes)
@@ -514,9 +515,8 @@ lsrPrepareNodesInventories() {
     lsrDistributeAnsibleSSHKey "$managed_nodes"
     for node in $managed_nodes; do
         inventory=/tmp/inventory_"${node}".yml
-        if [ ! -f "$inventory" ]; then
-            ip_addr=$(lsrGetNodeIp "$node")
-            {
+        ip_addr=$(lsrGetNodeIp "$node")
+        {
             echo "---"
             echo "all:"
             echo "  hosts:"
@@ -524,8 +524,7 @@ lsrPrepareNodesInventories() {
             echo "      ansible_host: $ip_addr"
             echo "      ansible_ssh_extra_args: \"-o StrictHostKeyChecking=no\""
             echo "      ansible_ssh_private_key_file: $control_node_key"
-            } >> "$inventory"
-        fi
+        } > "$inventory"
     done
 }
 
